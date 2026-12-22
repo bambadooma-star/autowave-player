@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AutoWave Radio Web Player | Your Own Stations</title>
+  <meta name="description" content="A free, empty web radio player. Add your own stream addresses or JSON / M3U playlists and listen with driving mode and steering-wheel controls." />
+  <meta name="keywords" content="web radio, online radio player, free internet radio, live radio stations, driving music, autowave, autowave radio, pop hits radio, live lyrics radio, car web radio" />
+  <meta name="author" content="RadioFreeSolutions" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://bambadooma-star.github.io/autowave-player/" />
+
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#070A10" />
+  <!-- Upgrade all insecure requests to HTTPS to prevent mixed content warnings and blocked audio -->
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="music.radio_station" />
+  <meta property="og:site_name" content="AutoWave Radio Web Player" />
+  <meta property="og:title" content="AutoWave Radio Web Player | Your Own Stations" />
+  <meta property="og:description" content="A free, empty radio player for the stations you add yourself." />
+  <meta property="og:url" content="https://bambadooma-star.github.io/autowave-player/" />
+  <meta property="og:image" content="https://bambadooma-star.github.io/autowave-player/icon-512.png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta property="og:locale" content="en_US" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AutoWave Radio Web Player | Your Own Stations" />
+  <meta name="twitter:description" content="A free, empty radio player for the stations you add yourself." />
+  <meta name="twitter:image" content="https://bambadooma-star.github.io/autowave-player/icon-512.png" />
+
+  <!-- Schema.org JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": "https://bambadooma-star.github.io/autowave-player/#app",
+        "name": "AutoWave Radio Web Player",
+        "url": "https://bambadooma-star.github.io/autowave-player/",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "All (Web Browser, Windows, macOS, Android, iOS, Linux, In-Car Browsers)",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "Free, empty web radio player: add your own streams and playlists. Driving mode and steering-wheel media key control.",
+        "image": "https://bambadooma-star.github.io/autowave-player/icon-512.png",
+        "creator": {
+          "@type": "Organization",
+          "name": "RadioFreeSolutions"
+        }
+      }
+    ]
+  }
+  </script>
+
+  <!-- HLS.js for .m3u8 live streams (pinned version for stability) -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
+      <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12l8.5 6V6z"/></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z"/></symbol>
+      <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+      <symbol id="i-block" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9A7.902 7.902 0 014 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1A7.902 7.902 0 0120 12c0 4.42-3.58 8-8 8z"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0014 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0021 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 003.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></symbol>
+      <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/></symbol>
+      <symbol id="i-car" viewBox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></symbol>
+      <symbol id="i-pip" viewBox="0 0 24 24"><path d="M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+    </defs>
+  </svg>
+
+  <a href="#stations-grid" class="skip-link">Skip to stations</a>
+
+  <div id="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <a href="./" class="brand" title="AutoWave Radio">
+        <img src="icon-512.png" alt="AutoWave Radio" class="brand-icon" />
+        <span class="brand-name">AutoWave Radio</span>
+      </a>
+
+      <nav aria-label="Library">
+        <div class="sidebar-heading">Library</div>
+        <ul class="nav-list">
+          <li class="nav-item active" data-mood="ALL">
+            <span class="nav-emoji">📻</span>
+            <span>My Stations</span>
+          </li>
+          <li class="nav-item" data-mood="FAVORITES">
+            <span class="nav-emoji">❤️</span>
+            <span>Favorites</span>
+            <span class="nav-badge" id="fav-count">0</span>
+          </li>
+          <li class="nav-item" data-mood="BLOCKED">
+            <span class="nav-emoji">🚫</span>
+            <span>Block List</span>
+            <span class="nav-badge" id="blocked-count">0</span>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button id="nav-info-btn" class="nav-item" type="button" style="width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;" aria-label="Info, privacy and legal">
+          <span class="nav-emoji">ℹ️</span>
+          <span>Info &amp; Legal</span>
+        </button>
+        <div class="sidebar-tip"><kbd>Space</kbd> play/pause &nbsp; <kbd>←</kbd><kbd>→</kbd> skip &nbsp; <kbd>S</kbd> shuffle &nbsp; <kbd>L</kbd> lyrics</div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main-content">
+      <!-- Mobile Brand Header (Visible on Mobile only) -->
+      <div class="mobile-top-bar">
+        <a href="./" class="mobile-brand-group" title="AutoWave Radio">
+          <img src="icon-512.png" alt="AutoWave Radio" class="mobile-brand-logo" />
+          <span class="mobile-brand-name">AutoWave<span class="mobile-brand-ext"> Radio</span></span>
+        </a>
+        <div class="mobile-top-actions">
+          <button id="btn-lyrics-mobile" class="btn-mobile-action" title="Song Lyrics" aria-label="Song lyrics"><svg class="i"><use href="#i-lyrics"/></svg></button>
+          <button id="btn-share-mobile" class="btn-mobile-action" onclick="shareAutoWave()" title="Share" aria-label="Share"><svg class="i"><use href="#i-share"/></svg></button>
+          <button id="btn-info-mobile" class="btn-mobile-action" title="Info &amp; Legal" aria-label="Info, privacy and legal">ℹ️</button>
+          <button id="btn-driving-mobile" class="btn-mobile-dm" title="Driving / Karaoke Mode" aria-label="Driving and Karaoke mode"><svg class="i"><use href="#i-car"/></svg></button>
+        </div>
+      </div>
+
+      <!-- Top Bar / Search -->
+      <header class="top-bar">
+        <div class="search-box">
+          <svg class="i search-icon"><use href="#i-search"/></svg>
+          <input type="search" id="search-input" class="search-input" placeholder="Search your stations..." autocomplete="off" aria-label="Search stations" />
+        </div>
+
+        <div class="top-actions">
+          <button id="btn-share-top" class="btn-top-action" onclick="shareAutoWave()">
+            <svg class="i"><use href="#i-share"/></svg> Share
+          </button>
+          <!-- Support button disabled until 100K downloads
+          <a href="https://www.paypal.com/ncp/payment/QUWBYM2LFLTYS" target="_blank" class="btn-top-action" style="color: #FFC439;">
+            <span>☕</span> Support
+          </a>
+          -->
+          <button id="btn-driving-mode" class="btn-driving-mode" title="Fullscreen Car Dashboard View">
+            <svg class="i"><use href="#i-car"/></svg> Driving Mode
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Library Tabs (All / Favorites / Blocked) -->
+      <div class="mobile-moods-bar" id="mobile-moods-bar" role="tablist" aria-label="Library">
+        <div class="mood-pill active" data-mood="ALL">📻 My Stations</div>
+        <div class="mood-pill" data-mood="FAVORITES">❤️ Favorites <span id="mobile-fav-badge" class="mood-pill-badge">0</span></div>
+        <div class="mood-pill" data-mood="BLOCKED">🚫 Blocked <span id="mobile-blocked-badge" class="mood-pill-badge">0</span></div>
+      </div>
+
+      <!-- Now Playing hero -->
+      <section class="now-hero" id="now-hero" aria-live="polite" aria-label="Now playing">
+        <div class="now-hero-art" id="hero-art"><span class="hero-mono">AW</span></div>
+        <div class="now-hero-info">
+          <div class="now-hero-kicker"><span class="live-dot"></span><span id="hero-kicker">READY TO PLAY</span></div>
+          <h2 class="now-hero-title" id="hero-title">Pick a station to start</h2>
+          <p class="now-hero-sub" id="hero-sub">An empty player for the stations you choose.</p>
+          <div class="now-hero-actions">
+            <button id="hero-play" class="btn-hero-play" type="button">
+              <span class="hero-play-icon"><svg class="i"><use href="#i-play"/></svg></span>
+              <span id="hero-play-label">Play</span>
+            </button>
+            <button id="hero-lyrics" class="btn-hero-ghost" type="button"><svg class="i"><use href="#i-lyrics"/></svg> Lyrics</button>
+            <button id="hero-fav" class="btn-hero-ghost btn-hero-icon" type="button" title="Save to Favorites" aria-label="Save to favorites"><svg class="i"><use href="#i-heart"/></svg></button>
+          </div>
+        </div>
+        <div class="hero-eq" id="hero-eq" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+      </section>
+
+      <!-- Shelf Banner -->
+      <section class="shelf-header">
+        <div class="shelf-header-row">
+          <div>
+            <h1 class="shelf-title" id="shelf-title">📻 My Stations</h1>
+            <p class="shelf-subtitle" id="shelf-subtitle">The stations you added, stored only in this browser.</p>
+          </div>
+          <button id="btn-unblock-all" class="btn-unblock-all" style="display: none;" title="Unblock All Stations">
+            <svg class="i"><use href="#i-block"/></svg> Unblock All
+          </button>
+        </div>
+      </section>
+
+      <!-- Station Grid -->
+      <div class="station-grid" id="stations-grid">
+        <!-- Rendered by player.js -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="empty-state" style="display: none;">
+        <div class="empty-icon">📻</div>
+        <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;" id="empty-title">No stations found</h3>
+        <p style="font-size: 14px;" id="empty-body">Try searching for a different keyword or switching tabs.</p>
+        <button id="empty-add" class="btn-hero-play" type="button" style="display: none; margin: 16px auto 0;">Add stations</button>
+      </div>
+    </main>
+
+    <!-- Persistent Bottom Player Bar -->
+    <footer class="player-bar" id="player-bar">
+      <!-- Always-on Karaoke strip (visible automatically whenever lyrics are synced) -->
+      <div id="player-karaoke" class="player-karaoke" dir="ltr" style="display: none;" role="button" tabindex="0" title="Live synced lyrics (tap to open full lyrics)">
+        <span class="pk-note" aria-hidden="true">🎤</span>
+        <span id="pk-prev" class="pk-prev"></span>
+        <span id="pk-curr" class="pk-curr">♪</span>
+        <span id="pk-next" class="pk-next"></span>
+      </div>
+
+      <!-- Left: Station Info -->
+      <div class="player-left">
+        <div class="player-art-box">
+          <img id="player-art" class="player-art-img" src="icon-512.png" alt="Current Station" />
+        </div>
+        <div class="player-info">
+          <div class="player-track" id="player-track">Select a station to play</div>
+          <div class="player-station" id="player-station">
+            <div class="live-dot"></div>
+            <span>AutoWave Radio Web</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Controls -->
+      <div class="player-center">
+        <div class="controls-row">
+          <button id="btn-shuffle" class="btn-control btn-shuffle active" title="Shuffle Stations (S)" aria-label="Shuffle Stations"><svg class="i"><use href="#i-shuffle"/></svg></button>
+          <button id="btn-prev" class="btn-control" title="Previous Station (Left Arrow)" aria-label="Previous station"><svg class="i"><use href="#i-prev"/></svg></button>
+          <button id="btn-play-pause" class="btn-play-pause" title="Play / Pause (Spacebar)" aria-label="Play or pause">
+            <span id="play-icon" class="ico"><svg class="i"><use href="#i-play"/></svg></span>
+            <span id="pause-icon" class="ico" style="display: none;"><svg class="i"><use href="#i-pause"/></svg></span>
+            <span class="spin" aria-hidden="true"></span>
+          </button>
+          <button id="btn-next" class="btn-control" title="Next Station (Right Arrow)" aria-label="Next station"><svg class="i"><use href="#i-next"/></svg></button>
+        </div>
+
+        <div class="live-row">
+          <div class="live-badge">
+            <span class="live-dot"></span>
+            <span>LIVE</span>
+          </div>
+          <div class="equalizer" id="equalizer" style="opacity: 0.2;">
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Extra Controls & Volume -->
+      <div class="player-right">
+        <button id="btn-player-fav" class="card-fav-btn player-icon-btn" title="Save to Favorites" aria-label="Save to favorites"><svg class="i"><use href="#i-heart"/></svg></button>
+        <button id="btn-player-block" class="card-fav-btn player-icon-btn" title="Block Station" aria-label="Block station"><svg class="i"><use href="#i-block"/></svg></button>
+
+        <div class="volume-container">
+          <button id="btn-mute" class="player-icon-btn" title="Mute (M)" aria-label="Mute"><svg class="i"><use href="#i-volume"/></svg></button>
+          <input type="range" id="volume-slider" class="volume-slider" min="0" max="1" step="0.01" value="0.85" aria-label="Volume" />
+          <span id="volume-percent" class="volume-percent">85%</span>
+        </div>
+
+        <button id="btn-lyrics" class="btn-lyrics" title="Show Lyrics (L)">
+          <svg class="i"><use href="#i-lyrics"/></svg> Lyrics
+        </button>
+
+        <button id="btn-toggle-mini" class="btn-toggle-mini-prominent" title="Pop-out Mini Floating Player (Picture-in-Picture)">
+          <svg class="i mini-icon"><use href="#i-pip"/></svg>
+          <span class="mini-text">MINI PLAYER</span>
+        </button>
+
+      </div>
+    </footer>
+
+    <!-- Restore Pill when playing in Pop-out Mini Player -->
+    <div id="pip-restore-bar" class="pip-restore-bar" title="Click to bring player back to tab">
+      <span style="color: var(--accent);">⧉</span>
+      <span>Playing in Pop-out Mini Player</span>
+      <span style="background: rgba(255,255,255,0.12); padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700;">Restore Bar ✕</span>
+    </div>
+
+    <!-- Floating Corner Mini Widget (Fallback) -->
+    <div id="corner-mini-widget" class="corner-mini-widget hidden" aria-label="Quick Mini Player">
+      <button id="btn-mini-close" class="btn-mini-close" title="Close Mini Player" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
+      <div class="mini-widget-content">
+        <div class="mini-art-box">
+          <img id="mini-art" class="mini-art-img" src="icon-512.png" alt="Mini Station Artwork" />
+        </div>
+        <div class="mini-info-box">
+          <div id="mini-title" class="mini-title">Select a station</div>
+          <div id="mini-sub" class="mini-sub">AutoWave Radio Live</div>
+        </div>
+        <div class="mini-controls">
+          <button id="btn-mini-shuffle" class="btn-mini-control btn-mini-shuffle active" title="Shuffle (S)" aria-label="Shuffle"><svg class="i"><use href="#i-shuffle"/></svg></button>
+          <button id="btn-mini-prev" class="btn-mini-control" title="Previous Station (Left Arrow)" aria-label="Previous"><svg class="i"><use href="#i-prev"/></svg></button>
+          <button id="btn-mini-play" class="btn-mini-control btn-mini-play" title="Play / Pause (Spacebar)" aria-label="Play or pause">
+            <span id="mini-play-icon" class="ico"><svg class="i"><use href="#i-play"/></svg></span>
+            <span id="mini-pause-icon" class="ico" style="display: none;"><svg class="i"><use href="#i-pause"/></svg></span>
+          </button>
+          <button id="btn-mini-next" class="btn-mini-control" title="Next Station (Right Arrow)" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
+          <button id="btn-mini-pip" class="btn-mini-control" title="Pop-out Window (Picture-in-Picture)" aria-label="Pop out"><svg class="i"><use href="#i-pip"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Information & Legal Modal -->
+    <div id="info-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <img src="icon-512.png" alt="AutoWave Radio Logo" class="modal-logo" />
+            <div>
+              <div class="modal-title" id="info-modal-title">AutoWave Radio Web</div>
+              <div class="modal-subtitle">Pure Driving Radio • Free Forever</div>
+            </div>
+          </div>
+          <button id="btn-info-close" class="modal-close-btn" title="Close">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="modal-badge-free">
+            <span>🛡️</span> 100% Free • No ads added by AutoWave • No subscription
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-section-title">
+              <span>📻</span> About AutoWave Radio
+            </div>
+            <p>
+              AutoWave Radio is an empty player: it comes with no stations and no lyrics service. You add the addresses you want to use.
+              Featuring Favorites-first playback, Block List, live synced lyrics with +1.2s sing-along timing, Cockpit Driving &amp; Karaoke Mode, and steering-wheel controls via standard MediaSession keys.
+            </p>
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-section-title">
+              <span>⚖️</span> Copyright &amp; DMCA Disclaimer
+            </div>
+            <p>
+              AutoWave Radio is a free player interface. We do not broadcast, host, re-encode, or store any audio streams on our servers. Every stream address is added by the listener, who is responsible for having the right to use it.
+            </p>
+            <p style="margin-top: 8px;">
+              All radio station names, trademarks, audio broadcasts, and logos belong to their respective copyright owners.
+            </p>
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-section-title">
+              <span>📬</span> Contact &amp; DMCA Takedown Notice
+            </div>
+            <p>
+              If you are a copyright owner, station administrator, or legal representative wishing to update station metadata or request stream removal:
+            </p>
+            <p style="margin-top: 6px;">
+              Email: <a href="mailto:autowave.radio.app@gmail.com" class="modal-contact-link">autowave.radio.app@gmail.com</a>
+            </p>
+            <p style="margin-top: 4px; font-size: 12px; color: var(--text-dim);">
+              Requests are verified and resolved promptly.
+            </p>
+          </div>
+
+          <div class="modal-section" style="background: rgba(0, 255, 127, 0.05); border-color: rgba(0, 255, 127, 0.2);">
+            <div class="modal-section-title" style="color: var(--accent);">
+              <span>🛡️</span> Privacy
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+              <a href="privacy.html" class="btn-top-action" target="_blank" style="border-color: var(--accent); color: var(--accent); font-weight: 700;">
+                <span>🛡️</span> Privacy Policy
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lyrics Modal -->
+    <div id="lyrics-overlay" class="lyrics-overlay hidden" role="dialog" aria-modal="true" aria-label="Song Lyrics">
+      <div class="lyrics-card" dir="ltr">
+        <div class="lyrics-header">
+          <div>
+            <div class="lyrics-title" id="lyrics-track-name">Lyrics</div>
+            <div class="lyrics-artist" id="lyrics-artist-name"></div>
+          </div>
+          <button id="btn-lyrics-close" class="modal-close-btn" title="Close" aria-label="Close lyrics"><svg class="i"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="lyrics-search-row">
+          <input type="text" id="lyrics-search-input" class="lyrics-search-input" placeholder="Search lyrics by song or artist..." autocomplete="off" />
+          <button id="btn-lyrics-search" class="lyrics-search-btn"><svg class="i"><use href="#i-search"/></svg> Search</button>
+        </div>
+        <div class="lyrics-body" id="lyrics-body">
+          <div class="lyrics-loading" id="lyrics-loading">🎵 Loading lyrics...</div>
+          <div id="lyrics-content" class="lyrics-content"></div>
+        </div>
+        <div class="lyrics-hint" id="lyrics-hint" style="display:none;"></div>
+        <div class="lyrics-footer" id="lyrics-footer" style="display:none;">
+          <span class="lyrics-source">Lyrics from the source you added • Tap the line you hear to sync</span>
+          <div class="lyrics-footer-right">
+            <div class="lyrics-sync-controls" id="lyrics-sync-controls" style="display:none;" title="Fixed lyrics timing, kept for every song">
+              <span class="sync-timing-label">Timing</span>
+              <button id="btn-sync-minus" class="sync-nudge-btn" title="Show lyrics 0.1s later" aria-label="Lyrics 0.1 seconds later">&minus;</button>
+              <input type="range" id="sync-offset-slider" class="sync-offset-slider" min="-5" max="5" step="0.1" value="1.2" aria-label="Lyrics timing offset, minus 5 to plus 5 seconds" />
+              <button id="btn-sync-plus" class="sync-nudge-btn" title="Show lyrics 0.1s earlier" aria-label="Lyrics 0.1 seconds earlier">+</button>
+              <span id="sync-offset-val" class="sync-offset-val" title="Tap to reset to +1.2s">+1.2s</span>
+            </div>
+            <span class="lyrics-state-badge" id="lyrics-state-badge" style="display:none;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Driving Mode Cockpit Overlay -->
+    <div id="driving-mode-overlay" role="dialog" aria-label="Driving mode">
+      <div class="dm-top">
+        <div class="dm-brand">
+          <img src="icon-512.png" alt="AutoWave Radio logo" />
+          <span>AutoWave Radio<span class="dm-brand-sub"> Cockpit</span></span>
+        </div>
+        <button id="btn-exit-dm" class="btn-dm-exit"><svg class="i"><use href="#i-close"/></svg> Exit Driving Mode</button>
+      </div>
+
+      <div class="dm-content">
+        <img id="dm-artwork" class="dm-artwork" src="icon-512.png" alt="Artwork" />
+        <div id="dm-track-title" class="dm-track-title">AutoWave Radio</div>
+        <div id="dm-station-name" class="dm-station-name">Live Driving Radio</div>
+
+        <div id="dm-karaoke" class="dm-karaoke" dir="ltr" style="display: none;">
+          <div id="dm-lyric-prev" class="dm-lyric-prev"></div>
+          <div id="dm-lyric-curr" class="dm-lyric-curr">♪</div>
+          <div id="dm-lyric-next" class="dm-lyric-next"></div>
+        </div>
+
+        <div class="dm-controls">
+          <button id="dm-btn-shuffle" class="dm-btn dm-btn-shuffle active" title="Shuffle Stations" aria-label="Shuffle"><svg class="i"><use href="#i-shuffle"/></svg></button>
+          <button id="dm-btn-prev" class="dm-btn" title="Previous" aria-label="Previous"><svg class="i"><use href="#i-prev"/></svg></button>
+          <button id="dm-btn-play" class="dm-btn dm-btn-play" title="Play / Pause" aria-label="Play or pause">
+            <span id="dm-play-icon" class="ico"><svg class="i"><use href="#i-play"/></svg></span>
+            <span id="dm-pause-icon" class="ico" style="display: none;"><svg class="i"><use href="#i-pause"/></svg></span>
+            <span class="spin" aria-hidden="true"></span>
+          </button>
+          <button id="dm-btn-next" class="dm-btn" title="Next" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
+          <button id="dm-btn-lyrics" class="dm-btn" title="Song Lyrics" aria-label="Lyrics"><svg class="i"><use href="#i-lyrics"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+  <script>
+    function shareAutoWave() {
+      var url = window.location.href;
+      if (navigator.share) {
+        navigator.share({
+          title: 'AutoWave Radio Web - Pure Driving Radio',
+          text: 'A free radio player for your own stations:',
+          url: url
+        }).catch(function() {});
+        return;
+      }
+      var done = function () {
+        if (window.AutoWaveToast) window.AutoWaveToast('AutoWave Radio link copied. Share it with your friends!');
+        else alert('AutoWave Radio link copied to clipboard! Share it with your friends.');
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
+        } else {
+          window.prompt('Copy this link:', url);
+        }
+      } catch (e) {
+        window.prompt('Copy this link:', url);
+      }
+    }
+  </script>
+
+  <!-- Shipped Stations Catalog -->
+  <script src="stations.js"></script>
+  <!-- BYOS Custom Playlists (merges localStorage stations before player.js starts) -->
+  <script src="custom-playlists.js"></script>
+  <!-- Lyrics matching + sync engine (tested in tools/lyrics-sync.test.cjs) -->
+  <script src="lyrics-sync.js"></script>
+  <!-- Player Core Script -->
+  <script src="air-state.js"></script>
+  <script src="player.js"></script>
+
+</body>
+</html>
