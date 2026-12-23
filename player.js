@@ -127,6 +127,14 @@
   const stationsGrid = document.getElementById('stations-grid');
   const emptyState = document.getElementById('empty-state');
   const searchInput = document.getElementById('search-input');
+
+  // Typing AAA in the search opens the import dialog for the current station list.
+  // Mirrors StationListCode.kt.
+  function openStationList(query) {
+    if (query.trim().toUpperCase() !== 'AAA') return false;
+    location.search = '?import=' + encodeURIComponent('https://bambadooma-star.github.io/json-radio-free/stations.json');
+    return true;
+  }
   const shelfTitle = document.getElementById('shelf-title');
   const shelfSubtitle = document.getElementById('shelf-subtitle');
   const btnUnblockAll = document.getElementById('btn-unblock-all');
@@ -3164,6 +3172,7 @@
     // Search input
     if (searchInput) {
       searchInput.addEventListener('input', (e) => {
+        if (openStationList(e.target.value)) { e.target.value = ''; return; }
         searchQuery = e.target.value.trim();
         applyFilter();
       });
